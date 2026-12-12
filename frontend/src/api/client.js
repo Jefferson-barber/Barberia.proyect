@@ -7,4 +7,13 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
+export function despertarServidor() {
+  fetch(API_URL).catch(() => {})
+}
+
+// Mensaje de error que envía la API, o uno genérico si no hay.
+export function mensajeError(err, porDefecto) {
+  return err?.response?.data?.error ?? porDefecto
+}
+
 export default api

@@ -35,7 +35,15 @@ router.put('/:id', async (req, res) => {
   if (index === -1) return res.status(404).json({ error: 'Cliente no encontrado' })
 
   const { nombre, telefono, email } = req.body
-  db.data.clientes[index] = { ...db.data.clientes[index], nombre, telefono, email }
+  if (nombre === '') return res.status(400).json({ error: 'El nombre no puede quedar vacío' })
+
+  // Solo se actualizan los campos enviados; los demás se conservan.
+  db.data.clientes[index] = {
+    ...db.data.clientes[index],
+    ...(nombre !== undefined && { nombre }),
+    ...(telefono !== undefined && { telefono }),
+    ...(email !== undefined && { email })
+  }
   await db.write()
   res.json(db.data.clientes[index])
 })

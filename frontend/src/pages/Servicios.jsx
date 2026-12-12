@@ -3,6 +3,8 @@ import { useApp } from '../context/AppContext'
 import api from '../api/client'
 import Modal from '../components/Modal'
 import ErrorAlert from '../components/ErrorAlert'
+import PageHeader from '../components/PageHeader'
+import Loading from '../components/Loading'
 
 const emptyForm = { nombre: '', precio: '', duracion: '' }
 
@@ -81,9 +83,15 @@ export default function Servicios() {
   }
 
   return (
+    <div>
+    <PageHeader
+      title="Servicios y precios"
+      subtitle="Conoce lo que ofrecemos, cuánto cuesta y cuánto tiempo dedicamos a cada servicio."
+      image="/img/barba-bn.jpg"
+    />
     <div className="max-w-5xl mx-auto px-4 py-10">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-stone-800">Servicios</h1>
+        <h2 className="font-display text-3xl font-bold text-stone-800">Catálogo</h2>
         <button
           onClick={openNew}
           className="bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
@@ -95,7 +103,7 @@ export default function Servicios() {
       <ErrorAlert />
 
       {state.loading ? (
-        <p className="text-center text-stone-400 py-16">Cargando...</p>
+        <Loading texto="Cargando servicios..." />
       ) : state.servicios.length === 0 ? (
         <div className="text-center py-20 text-stone-400">
           <p className="text-5xl mb-4">💈</p>
@@ -187,6 +195,7 @@ export default function Servicios() {
           </form>
         </Modal>
       )}
+    </div>
     </div>
   )
 }

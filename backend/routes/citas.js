@@ -3,6 +3,13 @@ import { db } from '../db.js'
 
 const router = Router()
 
+// Una cita pendiente ocupa su fecha y hora; las canceladas o completadas no.
+function horarioOcupado(fecha, hora, excluirId) {
+  return db.data.citas.some(
+    c => c.id !== excluirId && c.estado === 'pendiente' && c.fecha === fecha && c.hora === hora
+  )
+}
+
 router.get('/', (req, res) => {
   const { cliente_id, servicio_id } = req.query
   let citas = db.data.citas
@@ -31,6 +38,10 @@ router.post('/', async (req, res) => {
 
   const servicioExiste = db.data.servicios.some(s => s.id === servicio_id)
   if (!servicioExiste) return res.status(404).json({ error: 'Servicio no encontrado' })
+
+  if (horarioOcupado(fecha, hora)) {
+    return res.status(409).json({ error: 'Horario no disponible: ya hay una cita pendiente a esa hora' })
+  }
 
   const cita = {
     id: crypto.randomUUID(),
@@ -61,6 +72,14 @@ router.put('/:id', async (req, res) => {
   if (servicio_id) {
     const servicioExiste = db.data.servicios.some(s => s.id === servicio_id)
     if (!servicioExiste) return res.status(404).json({ error: 'Servicio no encontrado' })
+  }
+
+  const actual = db.data.citas[index]
+  const nuevaFecha = fecha ?? actual.fecha
+  const nuevaHora = hora ?? actual.hora
+  const nuevoEstado = estado ?? actual.estado
+  if (nuevoEstado === 'pendiente' && horarioOcupado(nuevaFecha, nuevaHora, actual.id)) {
+    return res.status(409).json({ error: 'Horario no disponible: ya hay una cita pendiente a esa hora' })
   }
 
   db.data.citas[index] = {

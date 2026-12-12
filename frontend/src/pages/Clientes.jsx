@@ -3,8 +3,13 @@ import { useApp } from '../context/AppContext'
 import api from '../api/client'
 import Modal from '../components/Modal'
 import ErrorAlert from '../components/ErrorAlert'
+import PageHeader from '../components/PageHeader'
+import Loading from '../components/Loading'
 
 const emptyForm = { nombre: '', telefono: '', email: '' }
+
+// Minúsculas y sin tildes, para que "andres" encuentre a "Andrés".
+const normalizar = t => (t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 export default function Clientes() {
   const { state, dispatch } = useApp()
@@ -12,8 +17,7 @@ export default function Clientes() {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
-
-  
+  const [busqueda, setBusqueda] = useState('')
 
   useEffect(() => {
     dispatch({ type: 'SET_LOADING', payload: true })
@@ -73,10 +77,27 @@ export default function Clientes() {
     }
   }
 
+  const q = normalizar(busqueda)
+  const filtrados = state.clientes.filter(
+    c => normalizar(c.nombre).includes(q) || (c.telefono ?? '').includes(busqueda.trim())
+  )
+
   return (
+    <div>
+    <PageHeader
+      title="Clientes"
+      subtitle="Nuestra cartera de clientes con sus datos de contacto, para atenderte mejor en cada visita."
+      image="/img/cliente-gafas.jpg"
+    />
     <div className="max-w-5xl mx-auto px-4 py-10">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-stone-800">Clientes</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <input
+          type="search"
+          value={busqueda}
+          onChange={e => setBusqueda(e.target.value)}
+          placeholder="Buscar por nombre o teléfono..."
+          className="w-full sm:w-80 border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+        />
         <button
           onClick={openNew}
           className="bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
@@ -88,14 +109,16 @@ export default function Clientes() {
       <ErrorAlert />
 
       {state.loading ? (
-        <p className="text-center text-stone-400 py-16">Cargando...</p>
+        <Loading texto="Cargando clientes..." />
       ) : state.clientes.length === 0 ? (
         <div className="text-center py-20 text-stone-400">
           <p className="text-5xl mb-4">👤</p>
           <p>No hay clientes registrados aún.</p>
         </div>
+      ) : filtrados.length === 0 ? (
+        <p className="text-center text-stone-400 py-16">Sin resultados para "{busqueda}".</p>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-stone-200 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-stone-100 text-stone-600 uppercase text-xs">
               <tr>
@@ -106,7 +129,7 @@ export default function Clientes() {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {state.clientes.map(c => (
+              {filtrados.map(c => (
                 <tr key={c.id} className="hover:bg-stone-50 transition-colors">
                   <td className="px-4 py-3 font-medium text-stone-800">{c.nombre}</td>
                   <td className="px-4 py-3 text-stone-600">{c.telefono}</td>
@@ -153,6 +176,7 @@ export default function Clientes() {
           </form>
         </Modal>
       )}
+    </div>
     </div>
   )
 }
